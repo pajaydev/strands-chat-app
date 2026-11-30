@@ -1,85 +1,45 @@
-# Strands Chat App
+# Strands Chat
 
-A Next.js chat interface that suggests intelligent follow-up questions using [Strands SDK](https://strandsagents.com/latest/).
+A browser playground for the [Strands Agents](https://strandsagents.com) TypeScript SDK. Bring your own Anthropic, OpenAI or Amazon Bedrock key, chat with an agent, and watch it call tools.
 
-<div align="center">
-  <img src="public/strands-demo.png" alt="Strands Chat Demo" width="800"/>
-</div>
+**Try it: [strands-chat-app.vercel.app](https://strands-chat-app.vercel.app)**
 
-## 🚀 Live Demo
+![Adding an Anthropic key, then the agent calling a calculator tool, streaming its answer, suggesting follow-ups, and saving the chat to history](docs/demo.gif)
 
-Try it out: **[strands-chat-app.vercel.app](https://strands-chat-app.vercel.app)**
+## What you can do
 
-## Features
+- **Pick a provider and model:** Anthropic, OpenAI or Bedrock. Check your key, and pick from the models it can use, or type any model ID.
+- **Watch tool calls:** the agent has a calculator and a clock. Each call shows what the agent sent and what came back.
+- **Keep your chats:** conversations are saved in your browser, and reopening one continues with its context.
+- **Follow-up questions:** every answer suggests what to ask next.
 
-- 🤖 AI-powered chat using [AWS Bedrock](https://aws.amazon.com/bedrock) and [Strands agent](https://strandsagents.com/latest/)
-- 💡 Intelligent follow-up question suggestions (4 per response)
-- 🎨 Dark theme UI inspired by v0.app
-- 🔒 Secure credential storage (sessionStorage)
-- ⚡ Built with Next.js 15, TypeScript, and Tailwind CSS
+## Your key stays in your browser
 
-## Prerequisites
+There's no backend. The agent runs in your browser, and requests go straight from your browser to the provider you chose. Keys are kept in this tab only, unless you tick **Remember keys on this device**. Chat history is in `localStorage` and never includes keys.
 
-- Node.js 18+ 
-- AWS Account with Bedrock access
-- AWS credentials (Access Key ID, Secret Access Key, optional Session Token)
+For Bedrock, use a [Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html), preferably a short-term one, not your AWS access keys.
 
-## Getting Started
+## Run it locally
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/strands-guided-chat.git
-   cd strands-guided-chat
-   ```
+Needs Node.js 22 or later.
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Run the development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open the app**
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
-5. **Configure AWS credentials**
-   Click "Configure AWS credentials" in the sidebar and enter your AWS credentials
-
-## Project Structure
-
-```
-├── app/                    # Next.js app directory
-│   ├── page.tsx           # Main chat page
-│   ├── layout.tsx         # Root layout
-│   └── globals.css        # Global styles & Tailwind config
-├── components/            # React components
-│   ├── MessageBubble.tsx  # Message display with markdown
-│   ├── MessageThread.tsx  # Chat message list
-│   ├── InputField.tsx     # Message input
-│   ├── QuestionCards.tsx  # Follow-up question cards
-│   ├── CredentialsPanel.tsx # AWS credentials form
-│   └── CredentialsBanner.tsx # Warning banner
-├── lib/                   # Utilities
-│   ├── schemas.ts         # Zod schemas & types
-│   ├── credentials-service.ts # Credential storage
-│   └── utils.ts           # Constants & helpers
-└── package.json
+```bash
+git clone https://github.com/pajaydev/strands-chat-app.git
+cd strands-chat-app
+npm install
+npm run dev
 ```
 
-## Security Notes
+Open http://localhost:3000.
 
-- AWS credentials are stored in **sessionStorage** (cleared on tab close)
-- No credentials are sent to any server except AWS Bedrock
-- All credential inputs are validated with Zod schemas
-- Credentials are never logged or persisted to disk
+## How it works
 
-## Issues
+| File | What it does |
+|---|---|
+| `lib/agent.ts` | Builds a Strands `Agent` for each turn from the saved history, and streams text and tool calls |
+| `lib/providers.ts` | Creates the Anthropic, OpenAI or Bedrock model, and lists the models a key can use |
+| `lib/tools.ts` | The demo tools, defined with `tool()` and a Zod schema |
+| `lib/conversations.ts`, `lib/settings.ts` | Chat history and settings in browser storage |
+| `app/page.tsx` | The chat UI |
 
-Free feel to create an issue if you face any issues
-
-## Contributing
-
-Contributions welcome! Please open an issue or submit a pull request.
+Add your own tool in `lib/tools.ts` and add it to `DEMO_TOOLS`.

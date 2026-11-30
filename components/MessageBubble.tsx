@@ -1,26 +1,20 @@
-import { Message } from '@/lib/schemas';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
-import { StreamingStatus } from '@/lib/types';
+import type { ChatMessage } from '@/lib/types';
+import { ToolCalls } from './ToolCalls';
 
 interface MessageBubbleProps {
-  message: Message;
-  streamingStatus: StreamingStatus;
+  message: ChatMessage;
+  isStreaming: boolean;
 }
 
-export function MessageBubble({ message, streamingStatus }: MessageBubbleProps) {
-  const isUser = message.type === 'user';
-  const isStreaming = !isUser && streamingStatus && ['loading', 'idle'].includes(streamingStatus);
-  const isAssistantMessageEmpty = message.type === 'assistant' && !message.content.trim();
+export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
+  const isUser = message.role === 'user';
+  const isAssistantMessageEmpty = !isUser && !message.content.trim();
 
-  const formatTime = (date: Date) => {
-    return new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    }).format(date);
-  };
+  const formatTime = (timestamp: number) =>
+    new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(timestamp));
 
   const renderLoadingMessage = () => { 
     return (
@@ -30,25 +24,26 @@ export function MessageBubble({ message, streamingStatus }: MessageBubbleProps) 
           <div className="w-2 h-2 rounded-full animate-pulse bg-accent/60" style={{ animationDelay: '200ms' }}></div>
           <div className="w-2 h-2 rounded-full animate-pulse bg-accent/60" style={{ animationDelay: '400ms' }}></div>
         </div>
-        <span className="text-muted italic">Processing your request...</span>
+        <span className="text-muted italic">{message.toolCalls?.length ? 'Using tools…' : 'Thinking…'}</span>
       </div>
     );
   };
 
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-6`}>
-      <div className={`max-w-[80%] ${isUser ? 'ml-auto' : 'mr-auto'}`}>
+      <div className={`max-w-[85%] min-w-0 ${isUser ? 'ml-auto' : 'mr-auto'}`}>
         <div className="text-xs mb-2 text-muted">
-          <span>{isUser ? 'You' : 'Assistant'}</span>
-          <span className="ml-2 opacity-60">{formatTime(message.timestamp)}</span>
+          <span>{isUser ? 'You' : 'Agent'}</span>
+          <span className="ml-2 opacity-60">{formatTime(message.createdAt)}</span>
         </div>
-        <div 
+        {!isUser && message.toolCalls && message.toolCalls.length > 0 && <ToolCalls calls={message.toolCalls} />}
+        <div
           className={`rounded-2xl p-5 leading-relaxed text-foreground markdown-content
-            ${isUser ? 'bg-accent' : 'bg-surface border border-border'}`}
+            ${isUser ? 'bg-accent whitespace-pre-wrap' : message.error ? 'bg-error-bg border border-error-border text-error' : 'bg-surface border border-border'}`}
         >
           {isUser ? (
             message.content
-          ) :  isStreaming && isAssistantMessageEmpty ? (
+          ) : isStreaming && isAssistantMessageEmpty ? (
             renderLoadingMessage()
           ) : (
             <div className="relative">
@@ -56,7 +51,7 @@ export function MessageBubble({ message, streamingStatus }: MessageBubbleProps) 
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeHighlight]}
                 components={{
-                  code: ({ node, className, children, ...props }) => {
+                  code: ({ className, children, ...props }) => {
                     const match = /language-(\w+)/.exec(className || '');
                     const isInline = !match;
                     

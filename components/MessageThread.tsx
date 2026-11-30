@@ -1,88 +1,45 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Message } from '@/lib/schemas';
+import { useEffect, useRef } from 'react';
+import type { ChatMessage } from '@/lib/types';
 import { MessageBubble } from './MessageBubble';
 import { QuestionCards } from './QuestionCards';
-import { StreamingStatus } from '@/lib/types';
 
 interface MessageThreadProps {
-  messages: Message[];
-  isLoading: boolean;
-  streamingStatus?: StreamingStatus;
+  messages: ChatMessage[];
+  streamingId: string | null;
   onQuestionClick: (question: string) => void;
 }
 
-export function MessageThread({ messages, isLoading, streamingStatus = 'idle', onQuestionClick }: MessageThreadProps) {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+export function MessageThread({ messages, streamingId, onQuestionClick }: MessageThreadProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isUserScrolling, setIsUserScrolling] = useState(false);
-  const scrollTimeoutRef = useRef<NodeJS.Timeout>(undefined);
+  const stickToBottom = useRef(true);
 
-  const handleScroll = () => {
-    if (!containerRef.current) return;
-
-    const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
-    const isAtBottom = scrollHeight - scrollTop - clientHeight < 50;
-
-    if (!isAtBottom) {
-      setIsUserScrolling(true);
-    } else {
-      setIsUserScrolling(false);
-    }
-
-    if (scrollTimeoutRef.current) {
-      clearTimeout(scrollTimeoutRef.current);
-    }
-
-    scrollTimeoutRef.current = setTimeout(() => {
-      setIsUserScrolling(false);
-    }, 1000);
-  };
-
+  // Follow new text as it streams in, unless the reader has scrolled up.
   useEffect(() => {
-    if (!isUserScrolling && messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, isUserScrolling]);
+    const el = containerRef.current;
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+  }, [messages]);
 
-  useEffect(() => {
-    return () => {
-      if (scrollTimeoutRef.current) {
-        clearTimeout(scrollTimeoutRef.current);
-      }
-    };
-  }, []);
-  
+  const last = messages[messages.length - 1];
   return (
     <div
       ref={containerRef}
-      onScroll={handleScroll}
-      className="flex-1 overflow-y-auto p-8 bg-background"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      }}
+      className="flex-1 overflow-y-auto bg-background px-4 py-6 md:px-8"
     >
-      <div className="max-w-4xl mx-auto">
-        {messages.length === 0 && !isLoading && (
-          <div className="flex items-center justify-center h-full">
-            <div className="text-center">
-              <p className="text-lg mb-2 text-foreground">Start a conversation</p>
-              <p className="text-sm text-muted">Ask me anything, I’ll show you what to ask next.</p>
-            </div>
-          </div>
-        )}
-
+      <div className="mx-auto max-w-3xl">
         {messages.map((message) => (
           <div key={message.id}>
-            <MessageBubble message={message} streamingStatus={streamingStatus}/>
-            {message.type === 'assistant' && message.followUpQuestions && (
-              <QuestionCards
-                questions={message.followUpQuestions}
-                onQuestionClick={onQuestionClick}
-                disabled={isLoading}
-              />
+            <MessageBubble message={message} isStreaming={message.id === streamingId} />
+            {message === last && message.role === 'assistant' && message.followUps && message.followUps.length > 0 && (
+              <QuestionCards questions={message.followUps} onQuestionClick={onQuestionClick} disabled={streamingId !== null} />
             )}
           </div>
         ))}
-        <div ref={messagesEndRef} />
       </div>
     </div>
   );

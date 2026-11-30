@@ -12,9 +12,9 @@ export function QuestionCards({ questions, onQuestionClick, disabled = false }: 
   }
 
   return (
-    <div className="mt-4 space-y-2 max-w-[80%]">
+    <div className="mt-2 mb-6 space-y-2 max-w-[85%]">
       <p className="text-xs mb-3 text-muted">Suggested questions</p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {displayQuestions.map((question, index) => (
           <button
             key={index}

@@ -9,8 +9,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Chat Interface",
-  description: "AI-powered chat interface using strands agent answer with follow-up questions",
+  title: "Strands Chat: try Strands Agents with your own key",
+  description: "A browser playground for the Strands Agents SDK. Bring an Anthropic, OpenAI or Bedrock key, watch tool calls, and keep your chat history.",
 };
 
 export default function RootLayout({
